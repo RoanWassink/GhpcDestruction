@@ -1,0 +1,6 @@
+bin/
+obj/
+out/
+saves-backup/
+*.user
+.vs/

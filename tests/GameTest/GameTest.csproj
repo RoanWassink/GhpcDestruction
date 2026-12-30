@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>GhpcDestruction.GameTest</AssemblyName>
+    <RootNamespace>GhpcDestruction.GameTest</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(GhpcManaged)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(GhpcManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="MelonLoader" HintPath="$(MelonDir)\MelonLoader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(MelonDir)\0Harmony.dll" Private="false" />
+    <Reference Include="Rewired_Core" HintPath="$(GhpcManaged)\Rewired_Core.dll" Private="false" />
+    <Reference Include="FMODUnity" HintPath="$(GhpcManaged)\FMODUnity.dll" Private="false" />
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(GhpcManaged)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ParticleSystemModule" HintPath="$(GhpcManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GhpcManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GhpcManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GhpcManaged)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(GhpcManaged)\UnityEngine.ImageConversionModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>GhpcDestruction</AssemblyName>
+    <RootNamespace>GhpcDestruction</RootNamespace>
+    <Version>0.5.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GhpcManaged)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="$(GhpcManaged)\Rewired_Core.dll" Private="false" />
+    <Reference Include="$(MelonDir)\MelonLoader.dll" Private="false" />
+    <Reference Include="$(MelonDir)\0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>

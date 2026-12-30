@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <!-- Override with: dotnet build -p:GhpcDir="X:\...\Gunner HEAT PC\Bin" -->
+    <GhpcDir Condition="'$(GhpcDir)' == ''">E:\SteamLibrary\steamapps\common\Gunner HEAT PC\Bin</GhpcDir>
+    <GhpcManaged>$(GhpcDir)\GHPC_Data\Managed</GhpcManaged>
+    <MelonDir>$(GhpcDir)\MelonLoader\net35</MelonDir>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <DebugType>embedded</DebugType>
+    <!-- Error reports of players keep their line numbers, but the folders of this pc stay out of the dll. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/ghpc/</PathMap>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- MSB3277: the game ships its own copies of some framework assemblies. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+  </PropertyGroup>
+</Project>
