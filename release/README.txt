@@ -1,4 +1,4 @@
-GHPC DESTRUCTION 0.5.0
+GHPC DESTRUCTION 0.5.1
 by Nero
 
 Hits leave lasting, visible damage on vehicles in Gunner HEAT PC.
@@ -19,6 +19,7 @@ WHAT IT DOES
 - Large shells throw heavy fragments that go through light vehicles and damage tracks and sights.
 - Bags, jerry cans, crates, nets and antennas get holes, tear, or are blown off.
 - Wheels can be blown off by shells that land close. Tires go flat or get ripped apart.
+- A broken track looks broken: it has a gap, and the missing links lie on the ground.
 - Gun barrels can be bent, holed or broken.
 - Ramming does damage. The lighter vehicle suffers most.
 - Fixes a crash of the game when heavy shells knock down trees.

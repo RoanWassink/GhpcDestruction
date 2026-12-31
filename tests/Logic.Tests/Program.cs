@@ -50,6 +50,9 @@ static class Program
         Check(Near(Wheels.Turn(3 * Math.PI / 2), -Math.PI / 2, 1e-9) && Wheels.InTear(6.2, 0, 0.8, 0.5, 0, 3) && !Wheels.InTear(3.1, 0, 0.8, 0.5, 0, 3), "a tear wraps around the wheel");
         Check(Wheels.CanDrive(4, 2, 1) && !Wheels.CanDrive(4, 3, 0) && !Wheels.CanDrive(3, 1, 1) && Wheels.CanDrive(3, 1, 0) && !Wheels.CanDrive(2, 1, 0), "a BTR drives on without a wheel, a jeep does not");
         Check(Near(Wheels.Distance(new V3(2, 0, 0), default, new V3(1, 0, 0), 0.5, 0.4), 1.8, 1e-9) && Wheels.Distance(new V3(0.1, 0.3, 0), default, new V3(1, 0, 0), 0.5, 0.4) == 0, "distance to a wheel");
+        Check(Wheels.TrackGapM(0, 0.5) < 0.4 && Wheels.TrackGapM(20, 0.5) > 0.8 && Wheels.TrackGapM(500, 1) <= 1.5 && Wheels.TrackGapM(0, 0) >= 0.3, "a round takes some links out of a track, a heavy shell about a metre");
+        Check(Wheels.TrackKg(1, 0.6) > 90 && Wheels.TrackKg(1, 0.6) < 150 && Wheels.TrackKg(1, 0.38) < 80, "a metre of track weighs as much as a real one");
+        Check(Wheels.TrackSpeed(20, 0.5) > Wheels.TrackSpeed(0, 0.5) && Wheels.TrackSpeed(500, 1) <= 6, "a piece of track does not fly far");
     }
 
     static void Flight()

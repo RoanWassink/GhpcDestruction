@@ -90,8 +90,11 @@ namespace GhpcDestruction.Logic
             return v;
         }
 
-        /// <summary>Appends the vertex halfway between two others. Bones and other whole numbers come from the first one.</summary>
-        public int Middle(int a, int b)
+        /// <summary>Appends the vertex halfway between two others.</summary>
+        public int Middle(int a, int b) => Between(a, b, 0.5);
+
+        /// <summary>Appends a vertex on the line between two others, at this share of the way. Bones and other whole numbers come from the first one.</summary>
+        public int Between(int a, int b, double t)
         {
             int v = Copy(a);
             foreach (var f in Fields)
@@ -102,7 +105,7 @@ namespace GhpcDestruction.Logic
                 double x = 0, y = 0, z = 0;
                 for (int c = 0; c < n; c++)
                 {
-                    double m = (Get(f, a, c) + Get(f, b, c)) * 0.5;
+                    double m = Get(f, a, c) * (1 - t) + Get(f, b, c) * t;
                     if (!direction) Set(f, v, c, m); else if (c == 0) x = m; else if (c == 1) y = m; else z = m;
                 }
                 if (direction) SetDirection(f, v, new V3(x, y, z));

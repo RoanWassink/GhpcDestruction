@@ -84,11 +84,13 @@ namespace GhpcDestruction.Runtime
                     if (__state.Fragment)
                     {
                         float size = 0.007f + 0.0005f * __state.Pen;
+                        if (__state.Armor.Unit is Unit near && near) TrackDamage.Note(near, impactPoint, 0);
                         if (__state.Pen > 4) WheelDamage.Struck(__state.Armor, impactPoint, roundPath.normalized, size, false);
                         if (__result || size > 0.015f) MeshDamage.Shot(__state.Armor, impactPoint, surfaceNormal, roundPath, size, __result, 0.5f, 0.012f, false, true);
                         return;
                     }
                     var info = __instance.Info; bool heat = Heat(__instance);
+                    if (__state.Armor.Unit is Unit hit && hit) TrackDamage.Note(hit, impactPoint, 0);
                     GearDamage.Struck(__state.Armor, impactPoint, roundPath.normalized, Width(__instance), __result);
                     if (!He(__instance) || info.ShortName == AmmoType.AmmoShortName.Ap) WheelDamage.Struck(__state.Armor, impactPoint, roundPath.normalized, heat ? 0.012f : Width(__instance), heat);
                     RoundPath.To(__instance, impactPoint, __state.Armor.Unit as Unit);

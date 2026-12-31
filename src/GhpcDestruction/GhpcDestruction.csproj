@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <AssemblyName>GhpcDestruction</AssemblyName>
     <RootNamespace>GhpcDestruction</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <AppendTargetFrameworkToOutputPath>true</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

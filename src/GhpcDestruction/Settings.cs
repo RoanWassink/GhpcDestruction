@@ -39,7 +39,7 @@ namespace GhpcDestruction
             _ram = c.CreateEntry("Ramming", true, "Ramming damage", "Collisions damage tracks, outside parts, drivetrain and crew.");
             _visual = c.CreateEntry("VisibleDamage", true, "Visible damage", "Show dents and torn holes on vehicles.");
             _gear = c.CreateEntry("LooseGear", true, "Loose gear", "Explosions and rounds tear nets and damage bags, cans, crates and antennas, or blow them off vehicles. Includes the dust and shreds.");
-            _wheels = c.CreateEntry("WheelDamage", true, "Wheel damage", "Explosions and rounds flatten tires, damage road wheels, or take wheels off. Needs VisibleDamage.");
+            _wheels = c.CreateEntry("WheelDamage", true, "Wheel damage", "Explosions and rounds flatten tires, damage road wheels, or take wheels off, and a broken track loses some links. Needs VisibleDamage.");
             _breachPower = c.CreateEntry("BreachPower", 1f, "Breach power", "0 to 3. 1 is realistic.");
             _fragAmount = c.CreateEntry("FragmentAmount", 1f, "Fragment amount", "0 to 3. Lower this if artillery costs too much performance.");
             _ramPower = c.CreateEntry("RammingPower", 1f, "Ramming power", "0 to 3. 1 is realistic.");

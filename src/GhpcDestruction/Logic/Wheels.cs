@@ -77,6 +77,18 @@ namespace GhpcDestruction.Logic
             return luck < Ballistics.Clamp(0.2 + (radiusM - 0.0038) * 150, 0, 1) ? new WheelHit(WheelHarm.Flat, 0.3, 0) : default;
         }
 
+        /// <summary>
+        /// Length of track that is gone after it broke, in metres. A round takes out a few links, a heavy shell about a metre. The effective charge is
+        /// in kg TNT, 0 for a round.
+        /// </summary>
+        public static double TrackGapM(double tntKg, double luck) => Ballistics.Clamp((0.34 + 0.13 * Math.Sqrt(Math.Max(0, tntKg))) * (0.8 + 0.4 * luck), 0.3, 1.5);
+
+        /// <summary>Speed of the piece that comes off, m/s.</summary>
+        public static double TrackSpeed(double tntKg, double luck) => Ballistics.Clamp((1.3 + 0.7 * Math.Sqrt(Math.Max(0, tntKg))) * (0.8 + 0.5 * luck), 1, 6);
+
+        /// <summary>A track of a tank weighs over 100 kg per metre, that of an APC about half.</summary>
+        public static double TrackKg(double lengthM, double widthM) => Math.Max(5, 185 * lengthM * widthM);
+
         /// <summary>Distance from the axle to the ground, for a tyre in this state.</summary>
         public static double StandsM(double radiusM, WheelHarm harm)
         {

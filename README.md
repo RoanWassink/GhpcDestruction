@@ -26,7 +26,7 @@ To remove it, delete `Mods\GhpcDestruction.dll`.
 | FreeCameraControls | true | In the free camera of the game (F3): scroll to zoom, Shift to fly fast, Shift and scroll to change the speed |
 | FreeCameraBoost | 8 | 1 to 50, how many times faster Shift flies |
 | LooseGear | true | Explosions and rounds tear nets and damage bags, cans, crates and antennas, or blow them off vehicles. Includes the dust and shreds |
-| WheelDamage | true | Explosions and rounds flatten tires, damage road wheels, or take wheels off. Needs VisibleDamage |
+| WheelDamage | true | Explosions and rounds flatten tires, damage road wheels, or take wheels off, and a broken track loses some links. Needs VisibleDamage |
 | DebrisPieces | 80 | 0 to 300, torn off pieces that stay on the ground |
 | DebugLog | false | Writes every hit to the log |
 

@@ -45,9 +45,10 @@ namespace GhpcDestruction.Runtime
         /// </summary>
         public int Wheel(WheelWork w, int bone, int rubber, Quaternion frame, int detail, List<Piece> off, ref string note)
         {
-            if (_state == State.Failed) return 0; Rubber = false; World(); int found = 0; float radius = 0; if (_w == null) return 0;
-            bool On(int v) => _w[v].boneIndex0 == bone || rubber >= 0 && _w[v].boneIndex0 == rubber;
-            bool Soft(int v) => _w[v].boneIndex0 == rubber;
+            if (_state == State.Failed) return 0; Rubber = false; World(); int found = 0; float radius = 0;
+            // A model without bones is one wheel and nothing else.
+            bool On(int v) => _w == null || _w[v].boneIndex0 == bone || rubber >= 0 && _w[v].boneIndex0 == rubber;
+            bool Soft(int v) => _w != null && _w[v].boneIndex0 == rubber;
             for (int i = 0; i < _v.Count; i++) if (On(i)) { found++; var p = _world[i] - w.Hub; radius = Math.Max(radius, (p - w.Out * Vector3.Dot(p, w.Out)).magnitude); }
             if (found == 0) return 0;
             bool whole = radius > w.Radius * 0.7f; uint seed = w.Seed; float rim = (float)Wheels.RimM(whole ? radius : w.Radius, w.Tyre);

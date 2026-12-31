@@ -15,7 +15,7 @@ namespace GhpcDestruction.Runtime
     /// </summary>
     static class MeshDamage
     {
-        enum What { Dent, Shot, Breach, Gouge, Gear, Pass, Tube, Open, Wheel }
+        enum What { Dent, Shot, Breach, Gouge, Gear, Pass, Tube, Open, Wheel, Track }
 
         sealed class Job
         {
@@ -29,7 +29,7 @@ namespace GhpcDestruction.Runtime
             public List<GearPart> Targets; public float Tnt; public Gun Gun; public float TubeAt, Angle, Way; public bool Snap; public Transform UnitPose;
             /// <summary>For an explosion near gear: the middle and height of every item, seen from the vehicle. Known after a first round past the worker.</summary>
             public List<(Vector3 At, float High)> Spots; public Cover Cover;
-            public WheelPart Wheel; public WheelHarm Was; public WheelHit Hit; public bool Rubber;
+            public WheelPart Wheel; public WheelHarm Was; public WheelHit Hit; public bool Rubber; public TrackPart Track;
         }
 
         /// <summary>One renderer of a vehicle at the moment the batch was made.</summary>
@@ -41,7 +41,7 @@ namespace GhpcDestruction.Runtime
 
         /// <summary>A job in world space, with the bodies that may be touched. The worker needs nothing else from the game.</summary>
         sealed class Order { public Job J; public int Detail; public string Note; public bool Shown, Open, Looking; public Vector3 UnitAt; public Quaternion UnitTurned; public Vector3 Point, Normal, Dir; public readonly List<DamagedMesh> Skins = new List<DamagedMesh>(), Beside = new List<DamagedMesh>();
-            public List<GearPart> Gear; public Cover Cover; public Tube Tube; public Vector3 Middle; public Quaternion Frame; public List<Piece> Off; public List<Puff> Puffs; public WheelWork Wheel; public List<(int Wheel, int Rubber)> Bones; }
+            public List<GearPart> Gear; public Cover Cover; public Tube Tube; public Vector3 Middle; public Quaternion Frame; public List<Piece> Off; public List<Puff> Puffs; public WheelWork Wheel; public TrackWork Track; public List<(int Wheel, int Rubber)> Bones; }
 
         sealed class Batch
         {
@@ -117,6 +117,9 @@ namespace GhpcDestruction.Runtime
 
         /// <summary>A wheel is damaged or comes off.</summary>
         public static void Wheel(Unit u, WheelPart w, Vector3 from, WheelHarm was, WheelHit hit) => AddLoose(new Job { What = What.Wheel, Wheel = w, Was = was, Hit = hit }, u, from, Vector3.up, Vector3.up);
+
+        /// <summary>A track breaks near this spot and loses this many metres.</summary>
+        public static void Track(Unit u, TrackPart t, Vector3 near, float length, float speed) => AddLoose(new Job { What = What.Track, Track = t, Way = length, Depth = speed }, u, near, Vector3.up, Vector3.up);
 
         /// <summary>A lid of this size has come off: what is under it is in plain sight now.</summary>
         public static void Open(Unit u, Transform on, Vector3 at, float radius)
@@ -216,7 +219,7 @@ namespace GhpcDestruction.Runtime
                 var j = _jobs[i];
                 if (batch.Orders.Count >= MaxBatch || t.Elapsed.TotalMilliseconds >= until) { _jobs[kept++] = j; continue; }
                 if (!j.Plate || !j.Unit) continue;
-                if (j.What == What.Gear || j.What == What.Pass || j.What == What.Tube || j.What == What.Open || j.What == What.Wheel)
+                if (j.What == What.Gear || j.What == What.Pass || j.What == What.Tube || j.What == What.Open || j.What == What.Wheel || j.What == What.Track)
                 {
                     // Loose things do not hold up the damage to the vehicle itself while they are read.
                     var x = PlanLoose(j, ref reads, t, until);
@@ -277,7 +280,7 @@ namespace GhpcDestruction.Runtime
                 var parts = UnitParts.Of(j.Unit); var tip = j.Gun.Muzzle.position; var middle = tip - j.Gun.Muzzle.forward * (o.Tube.Length > j.TubeAt ? (float)(o.Tube.Length - j.TubeAt) * 0.5f : 0);
                 foreach (var r in parts.Bodies.Concat(parts.Gear.Where(g => g.Kind != GearKind.Net).Select(g => g.Renderer)).Distinct())
                 {
-                    if (!r || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                    if (!UnitParts.Shown(r)) continue;
                     var box = BoundsOf(j.Unit, r); if (box.SqrDistance(middle) > 0.1f && box.SqrDistance(tip) > 0.1f) continue;
                     // A rigid model has no bones that tell what turns with the gun: it has to sit around the tube.
                     if (!(r is SkinnedMeshRenderer) && o.Tube.Off(ArmorState.V(r.bounds.center)) > 0.35) continue;
@@ -291,7 +294,7 @@ namespace GhpcDestruction.Runtime
                 var w = j.Wheel; if (!w.Node || !w.Controller) { o.Note = "wheel is gone"; return o; }
                 foreach (var r in w.Skins)
                 {
-                    if (!r || !r.enabled) continue;
+                    if (!UnitParts.Shown(r)) continue;
                     if (!Ready(r, ref reads, out var m)) { wait = true; continue; }
                     if (m.Usable) o.Skins.Add(m);
                 }
@@ -302,6 +305,22 @@ namespace GhpcDestruction.Runtime
                 o.Frame = Quaternion.LookRotation(o.Wheel.Ahead, -down);
                 return o;
             }
+            if (j.What == What.Track)
+            {
+                foreach (var r in j.Track.Models)
+                {
+                    if (!UnitParts.Shown(r)) continue;
+                    if (!Ready(r, ref reads, out var m)) { wait = true; continue; }
+                    if (m.Usable) o.Skins.Add(m);
+                }
+                if (wait) return null;
+                // Under the wheels: there the track lies on the ground and stays where it is when it breaks.
+                float at = Vector3.Dot(o.Point - pose.position, pose.forward), first = float.MaxValue, last = float.MinValue;
+                foreach (var w in UnitParts.Of(j.Unit).Wheels) if (w.Left == j.Track.Left && w.Node) { float z = Vector3.Dot(w.Node.position - pose.position, pose.forward); first = Math.Min(first, z); last = Math.Max(last, z); }
+                at = first > last ? 0 : Mathf.Clamp(at, first + 0.2f, last - 0.2f);
+                o.Track = new TrackWork { Centre = pose.position + pose.forward * at, Out = pose.right * (j.Track.Left ? -1 : 1), Up = pose.up, Ahead = pose.forward, Length = j.Way, Speed = j.Depth, Seed = j.Seed };
+                return o;
+            }
             if (j.What == What.Open)
             {
                 foreach (var m in _meshes.Values) if (m.Usable && m.Renderer && BoundsOf(j.Unit, m.Renderer).SqrDistance(o.Point) < 0.01f) o.Skins.Add(m);
@@ -310,7 +329,7 @@ namespace GhpcDestruction.Runtime
             o.Gear = new List<GearPart>();
             foreach (var g in j.Targets)
             {
-                if (!g.Renderer || !g.Renderer.enabled || !g.Renderer.gameObject.activeInHierarchy) continue;
+                if (!UnitParts.Shown(g.Renderer)) continue;
                 if (!Ready(g.Renderer, ref reads, out var m)) { wait = true; continue; }
                 if (m.Usable) { o.Skins.Add(m); o.Gear.Add(g); }
             }
@@ -367,6 +386,11 @@ namespace GhpcDestruction.Runtime
                 foreach (var m in o.Skins) { var b = o.Bones[i++]; m.Wheel(o.Wheel, b.Wheel, b.Rubber, o.Frame, o.Detail, o.Off, ref o.Note); }
                 OneOfEach(o.Off);
             }
+            else if (j.What == What.Track)
+            {
+                foreach (var m in o.Skins) m.CutTrack(o.Track, o.Frame, o.Off, ref o.Note);
+                OneOfEach(o.Off);
+            }
             else if (j.What == What.Tube)
             {
                 Piece longest = null; if (o.Skins.Count == 0) o.Note = "no model of the tube";
@@ -415,7 +439,7 @@ namespace GhpcDestruction.Runtime
             list = new List<Body>();
             foreach (var r in UnitParts.Of(u).Bodies)
             {
-                if (!r || !r.enabled || !r.gameObject.activeInHierarchy) continue;
+                if (!UnitParts.Shown(r)) continue;
                 var b = BoundsOf(u, r); list.Add(new Body { Renderer = r, Min = b.min, Max = b.max });
             }
             return _bodies[id] = list;

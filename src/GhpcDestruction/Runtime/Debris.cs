@@ -89,12 +89,16 @@ namespace GhpcDestruction.Runtime
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = mats.ToArray(); r.shadowCastingMode = source.shadowCastingMode;
 
+            int ground = LayerMask.GetMask("Terrain");
+            // A flat piece that starts halfway in the ground, such as a length of track, could sink through it.
+            Vector3 x = turned * Vector3.right, y = turned * Vector3.up, z = turned * Vector3.forward; float half = (Mathf.Abs(x.y) * p.Size.x + Mathf.Abs(y.y) * p.Size.y + Mathf.Abs(z.y) * p.Size.z) / 2;
+            if (Physics.Raycast(at + Vector3.up * 1.5f, Vector3.down, out var floor, 1.5f + half + 0.03f, ground)) go.transform.position = at = new Vector3(at.x, floor.point.y + half + 0.03f, at.z);
             // The solid part sits on a layer of its own, so nothing in the game that looks for vehicles or armour finds it.
             var solid = new GameObject("solid") { layer = 2 }; solid.transform.SetParent(go.transform, false);
             Collider box;
             if (p.Wheel) { var round = solid.AddComponent<MeshCollider>(); round.convex = true; round.sharedMesh = Drum(); solid.transform.localScale = new Vector3(p.Size.x * 0.9f, p.Size.y, p.Size.z); box = round; }
             else { var flat = solid.AddComponent<BoxCollider>(); flat.size = Vector3.Max(p.Size * 0.86f, Vector3.one * 0.03f); box = flat; }
-            int ground = LayerMask.GetMask("Terrain"); box.includeLayers = ground; box.excludeLayers = ~ground;
+            box.includeLayers = ground; box.excludeLayers = ~ground;
             var body = go.AddComponent<Rigidbody>(); body.mass = Mathf.Max(1, p.MassKg); body.drag = 0.05f; body.angularDrag = 0.6f; body.interpolation = RigidbodyInterpolation.Interpolate; body.collisionDetectionMode = CollisionDetectionMode.Continuous;
             body.velocity = speed; body.maxAngularVelocity = 12; body.angularVelocity = UnityEngine.Random.onUnitSphere * p.Spin;
             _things.Add(new Thing { Object = go, Body = body, Collider = box, Mesh = mesh, Until = Time.time + MovesFor }); _moving++; Made++;

@@ -14,7 +14,9 @@ namespace GhpcDestruction.Runtime
     {
         public WheelController Controller; public Transform Node; public NwhChassis Chassis; public int Axle, Axles; public bool Tyre, Left;
         /// <summary>Models that have this wheel on them.</summary>
-        public readonly List<SkinnedMeshRenderer> Skins = new List<SkinnedMeshRenderer>();
+        public readonly List<Renderer> Skins = new List<Renderer>();
+        /// <summary>The wheels of the suspension that stand on this one. Usually that is just its own.</summary>
+        public readonly List<WheelController> Carries = new List<WheelController>();
         /// <summary>As drawn, in metres. The game drives a tank on wheels that are far too big.</summary>
         public float Radius, Width;
         public WheelHarm Harm; public int Scars;
@@ -43,6 +45,7 @@ namespace GhpcDestruction.Runtime
         public static void Reach(Unit u, Vector3 from, float tnt, bool jet)
         {
             if (!Settings.Wheels || !Settings.Visuals) return;
+            TrackDamage.Note(u, from, tnt);
             foreach (var w in UnitParts.Of(u).Wheels)
             {
                 if (w.Harm == WheelHarm.Off || !w.Node || !w.Controller || _checks.Count >= 200) continue;
@@ -146,9 +149,12 @@ namespace GhpcDestruction.Runtime
         /// <summary>The suspension: a flat tyre stands lower, a bare hub hardly touches the ground, and a swing arm without a wheel carries nothing.</summary>
         static void Stand(WheelPart w)
         {
-            var c = w.Controller;
-            if (w.Tyre) { if (w.Harm > WheelHarm.Scarred) c.Radius = (float)Wheels.StandsM(w.Radius, w.Harm); }
-            else if (w.Harm == WheelHarm.Off) { c.spring.maxForce *= SpringLeft; c.damper.unitBumpForce *= SpringLeft; c.damper.unitReboundForce *= SpringLeft; }
+            foreach (var c in w.Carries)
+            {
+                if (!c) continue;
+                if (w.Tyre) { if (w.Harm > WheelHarm.Scarred) c.Radius = (float)Wheels.StandsM(w.Radius, w.Harm); }
+                else if (w.Harm == WheelHarm.Off) { c.spring.maxForce *= SpringLeft; c.damper.unitBumpForce *= SpringLeft; c.damper.unitReboundForce *= SpringLeft; }
+            }
         }
 
         static readonly System.Reflection.FieldInfo _broken = AccessTools.Field(typeof(NwhChassis), "_broken"), _parked = AccessTools.Field(typeof(NwhChassis), "_parkingBrake");
@@ -158,10 +164,7 @@ namespace GhpcDestruction.Runtime
             var parts = UnitParts.Of(u); parts.DropWheel(w);
             if (!w.Tyre)
             {
-                // Without the wheel the track comes off, and the game takes it from there.
-                var damage = u.GetComponentInChildren<ChassisDamageManager>(); var zone = !damage ? null : w.Left ? damage.LeftTrackHitZone : damage.RightTrackHitZone;
-                if (zone && !zone.IsDestroyed) zone.ApplyBlastShockDamage(10);
-                return;
+                TrackDamage.Thrown(u, w.Chassis, w.Left); return;
             }
             // The bare end of the axle digs in.
             w.Controller.BrakeTorque = 1e6f; int lost = 0, front = 0;

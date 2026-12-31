@@ -40,7 +40,7 @@ namespace GhpcDestruction.GameTest
             // Nobody shoots or drives but the test itself.
             new HarmonyLib.Harmony("GhpcDestruction.GameTest.ai").Patch(AccessTools.Method(typeof(GHPC.AI.UnitAI), "UpdateAI"), prefix: new HarmonyMethod(typeof(Scenarios), nameof(Skip)));
             Out.AppendLine("mod=" + Mod + " spall pen=" + LiveRound.SpallAmmoType.RhaPenetration + " v=" + LiveRound.SpallAmmoType.MuzzleVelocity);
-            var tests = new Dictionary<string, Func<IEnumerator>> { { "freecam", FreeCam }, { "wheels5", WheelRounds }, { "corner", Corner }, { "wheels", () => WheelShells(("T72M1", 1f), ("M1IP", 1f), ("M113", 1f), ("T55A", 1f)) }, { "wheels3", () => WheelShells(("BTR60PB", 1.3f), ("BTR60PB", 4f), ("BTR60PB", 9f), ("UAZ469", 4f)) }, { "wheels4", () => WheelShells(("URAL375D", 1.3f), ("URAL375D", 4f), ("BRDM2", 4f), ("BMP2", 2.5f)) }, { "wheelform", WheelForm }, { "wheels0", () => WheelProbe(0) }, { "wheels1", () => WheelProbe(1) }, { "wheels2", () => WheelProbe(2) }, { "dart", Dart }, { "artillery", Artillery }, { "missile", Missile }, { "ram", Ram }, { "holes", Holes }, { "stopped", Stopped }, { "gear", Gear }, { "bustle", Bustle }, { "pass", Pass }, { "loose", () => Loose(false) }, { "near", () => Near(_near[0], "right") }, { "near2", () => Near(_near[1], "right") }, { "near3", () => Near(_near[2], "right") }, { "near72", () => Near(new[] { "T72M1" }) }, { "loose2", () => Loose(true) }, { "barrel", () => Barrel(false) }, { "barrel2", () => Barrel(true) }, { "look", Look }, { "effects", Effects }, { "clouds", Clouds }, { "through", () => Through(false) }, { "through2", () => Through(true) }, { "battle", () => Battle.Run(origin, player) }, { "first", () => Battle.Run(origin, player, true) }, { "shells", () => Battle.Shells(origin, player) } };
+            var tests = new Dictionary<string, Func<IEnumerator>> { { "freecam", FreeCam }, { "wheels5", WheelRounds }, { "corner", Corner }, { "own", Own }, { "tracks", () => Tracks(false) }, { "tracks2", () => Tracks(true) }, { "wheels", () => WheelShells(("T72M1", 1f), ("M1IP", 1f), ("M113", 1f), ("T55A", 1f)) }, { "wheels3", () => WheelShells(("BTR60PB", 1.3f), ("BTR60PB", 4f), ("BTR60PB", 9f), ("UAZ469", 4f)) }, { "wheels4", () => WheelShells(("URAL375D", 1.3f), ("URAL375D", 4f), ("BRDM2", 4f), ("BMP2", 2.5f)) }, { "wheelform", WheelForm }, { "wheels0", () => WheelProbe(0) }, { "wheels1", () => WheelProbe(1) }, { "wheels2", () => WheelProbe(2) }, { "dart", Dart }, { "artillery", Artillery }, { "missile", Missile }, { "ram", Ram }, { "holes", Holes }, { "stopped", Stopped }, { "gear", Gear }, { "bustle", Bustle }, { "pass", Pass }, { "loose", () => Loose(false) }, { "near", () => Near(_near[0], "right") }, { "near2", () => Near(_near[1], "right") }, { "near3", () => Near(_near[2], "right") }, { "near72", () => Near(new[] { "T72M1" }) }, { "loose2", () => Loose(true) }, { "barrel", () => Barrel(false) }, { "barrel2", () => Barrel(true) }, { "look", Look }, { "effects", Effects }, { "clouds", Clouds }, { "through", () => Through(false) }, { "through2", () => Through(true) }, { "battle", () => Battle.Run(origin, player) }, { "first", () => Battle.Run(origin, player, true) }, { "shells", () => Battle.Shells(origin, player) } };
             foreach (var t in tests) if (which == "all" || which.Split(',').Contains(t.Key)) yield return t.Value();
             Report();
         }
@@ -283,6 +283,7 @@ namespace GhpcDestruction.GameTest
                 float y = Physics.Raycast(p.transform.position + Vector3.up * 50, Vector3.down, out var h, 200, 1 << LayerMask.NameToLayer("Terrain")) ? p.transform.position.y - h.point.y : -99;
                 if (y < -0.3f) under++; else if (y > 1) high++;
             }
+            if (under > 0) Expect(false, $"{under} pieces lie under the ground");
             return $"{all.Count} around, {moving} still moving, {high} above the ground, {under} under it";
         }
 
@@ -762,7 +763,7 @@ namespace GhpcDestruction.GameTest
                 var parts = Mod ? ((IEnumerable)WheelsOf(u)).Cast<object>().ToList() : new List<object>(); var seen = new HashSet<string>();
                 for (int i = 1; i < parts.Count; i += 2)
                     if (now[i].Harm != "None" && seen.Add(now[i].Harm)) { var p = u.transform.InverseTransformPoint(((Transform)AccessTools.Field(parts[i].GetType(), "Node").GetValue(parts[i])).position); yield return Photo(u, pic + "-" + now[i].Harm, p + new Vector3(1.7f, 0.35f, 0.7f), p, null, 0); }
-                Out.AppendLine($"155 mm at {side} m of the wheels of {name}: {Pieces() - made} pieces, roll {Mathf.DeltaAngle(roll, u.transform.eulerAngles.z):0.0} deg, " + Resting());
+                Out.AppendLine($"155 mm at {side} m of the wheels of {name}: {Pieces() - made} pieces, roll {Mathf.DeltaAngle(roll, u.transform.eulerAngles.z):0.0} deg, {TrackState(u)}, " + Resting());
                 Out.AppendLine("    " + string.Join(", ", now.Select((x, i) => $"{(i % 2 == 0 ? "L" : "R")}{i / 2 + 1} {x.Harm} {was[i].High:0.00}>{x.High:0.00}")));
                 bool tracked = c.tracks.trackedVehicle; int off = now.Count(x => x.Harm == "Off"), hurt = now.Count(x => x.Harm != "None");
                 if (side <= 1.5f) Expect(off > 0, $"a shell right beside a {name} takes a wheel off"); else if (!tracked) Expect(hurt > 0, $"a shell at {side} m damages the tires of a {name}");
@@ -789,6 +790,64 @@ namespace GhpcDestruction.GameTest
                 while (Time.time - t0 < 1.3f) { rb.velocity = u.transform.forward * 7 + Vector3.up * Mathf.Min(0, rb.velocity.y); yield return new WaitForFixedUpdate(); }
                 yield return Photo(u, "rounds-" + name + "-driving", hub + new Vector3(2.2f, 0.7f, 0.9f), hub, null, 0);
                 Out.AppendLine($"    drove {Vector3.Distance(from, u.transform.position):0.0} m, axles " + string.Join(" ", WheelState(u).Select(x => x.High.ToString("0.00")))); Expect(WheelState(u).All(x => x.High > 0), "flat tires carry the vehicle while it drives");
+            }
+        }
+
+        /// <summary>Vehicles of other mods that hide a vehicle of the game and draw their own over it. What is hidden may not come flying out.</summary>
+        static IEnumerator Own()
+        {
+            var names = UnitSpawner.Instance.PrefabLookup.AllUnits.Select(x => x.Name).Distinct().Where(x => x.StartsWith("UK_") || x.Contains("292") || x.Contains("FV438")).ToList(); Out.AppendLine("vehicles of other mods: " + string.Join(", ", names));
+            foreach (string name in names.Where(x => x.Contains("MK3") || x.Contains("MK10") || !x.StartsWith("UK_CH")))
+            {
+                var u = Spawn(name); yield return Settle(u); yield return new WaitForSeconds(1);
+                var c = u.GetComponent<NwhChassis>().VehicleController; var hub = u.transform.InverseTransformPoint(c.axles[c.axles.Count / 2].rightWheel.wheelController.Visual.transform.position);
+                Vector3 from = new Vector3(hub.x + 6f, 1.7f, hub.z + 2.6f), at = new Vector3(hub.x, 0.7f, hub.z); string pic = "own-" + name;
+                var seen = u.GetComponentsInChildren<Renderer>(false).Where(r => r.enabled && (r is MeshRenderer || r is SkinnedMeshRenderer)).ToList();
+                Out.AppendLine($"{name}: {seen.Count(r => !r.forceRenderingOff)} parts drawn, {seen.Count(r => r.forceRenderingOff)} hidden; wheels of the mod " + (Mod ? WheelState(u).Count : 0));
+                yield return Photo(u, pic + "-1", from, at); int made = Pieces(); var aim = u.transform.TransformPoint(new Vector3(hub.x + 1, 0, hub.z));
+                Fire("155mm HE shell", aim + Vector3.up * 60 + u.transform.right * 42, aim, 330); yield return new WaitForSeconds(0.5f);
+                yield return Photo(u, pic + "-2", from, at, null, 0);
+                yield return Photo(u, pic + "-3", from, at, null, 3f);
+                yield return Photo(u, pic + "-4", new Vector3(hub.x + 7f, 3.6f, hub.z - 6f), new Vector3(0, 0.7f, hub.z), null, 0);
+                Out.AppendLine($"    {Pieces() - made} pieces, " + string.Join(", ", WheelState(u).Select((x, i) => $"{(i % 2 == 0 ? "L" : "R")}{i / 2 + 1} {x.Harm} {x.High:0.00}")));
+                if (!Mod) continue;
+                var ghosts = u.GetComponentsInChildren<Renderer>(true).Where(r => r.forceRenderingOff && (r is SkinnedMeshRenderer s ? s.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh) is Mesh m && m && m.name.EndsWith("(damaged)")).Select(r => r.name).ToList();
+                Expect(ghosts.Count == 0, $"no damage to parts of the {name} that nobody sees" + (ghosts.Count > 0 ? ": " + string.Join(", ", ghosts) : ""));
+                int off = 0, still = 0; foreach (var w in (IEnumerable)WheelsOf(u)) if (AccessTools.Field(w.GetType(), "Harm").GetValue(w).ToString() == "Off") { off++; if (((Transform)AccessTools.Field(w.GetType(), "Node").GetValue(w)).TryGetComponent<Renderer>(out var r) && r.enabled) still++; }
+                Expect(off > 0 && still == 0, $"the wheels you see come off the {name}: {off} off, {still} still drawn"); Expect(TrackCut(u, 1), $"its track breaks");
+            }
+        }
+
+        /// <summary>What the game itself says about the tracks, also without the mod.</summary>
+        static string TrackState(Vehicle u)
+        {
+            var d = u.GetComponentInChildren<ChassisDamageManager>(); string Say(GHPC.Equipment.DestructibleComponent z) => !z ? "no health" : z.IsDestroyed ? "broken" : "whole";
+            return d ? $"tracks in the game: left {Say(d.LeftTrackHitZone)}, right {Say(d.RightTrackHitZone)}" : "no tracks";
+        }
+
+        /// <summary>Whether the model of a track that is on screen has a gap in it.</summary>
+        static bool TrackCut(Vehicle u, int side)
+        {
+            var type = AccessTools.TypeByName("GhpcDestruction.Runtime.UnitParts"); var t = ((Array)AccessTools.Property(type, "Tracks").GetValue(AccessTools.Method(type, "Of").Invoke(null, new object[] { u }))).GetValue(side);
+            return ((IEnumerable)AccessTools.Field(t.GetType(), "Models").GetValue(t)).Cast<SkinnedMeshRenderer>().Any(s => s && s.enabled && !s.forceRenderingOff && s.sharedMesh.name.EndsWith("(damaged)"));
+        }
+
+        /// <summary>Every kind of track in the game, broken between two wheels.</summary>
+        static IEnumerator Tracks(bool second)
+        {
+            var all = new[] { "M1IP", "T72M1", "M113", "T55A", "BMP2", "LEO2", "M60A3TTS", "LEO1A3", "T64A", "T80B", "MARDERA1", "M2BRADLEY", "PT76B", "T3485" }; int n = 0;
+            foreach (string name in all.Where((x, i) => i % 2 == (second ? 1 : 0)))
+            {
+                var u = Spawn(name); yield return Settle(u); var c = u.GetComponent<NwhChassis>().VehicleController; int k = c.axles.Count / 2; Vector3 Hub(int i) => u.transform.InverseTransformPoint(c.axles[i].rightWheel.wheelController.Visual.transform.position);
+                var hub = (Hub(k) + Hub(k - 1)) * 0.5f; int made = Pieces(); float tnt = new[] { 0f, 3f, 20f }[n++ % 3];
+                if (Mod) AccessTools.Method(AccessTools.TypeByName("GhpcDestruction.Runtime.TrackDamage"), "Note").Invoke(null, new object[] { u, u.transform.TransformPoint(new Vector3(hub.x + 0.3f, 0.1f, hub.z)), tnt });
+                var zone = u.GetComponentInChildren<GHPC.Vehicle.ChassisDamageManager>()?.RightTrackHitZone;
+                if (!zone) { Out.AppendLine($"{name}: no health for the track"); if (Mod) AccessTools.Method(AccessTools.TypeByName("GhpcDestruction.Runtime.TrackDamage"), "Thrown").Invoke(null, new object[] { u, u.GetComponent<NwhChassis>(), false }); }
+                else zone.SetHealthPercent(0);
+                yield return new WaitForSeconds(0.3f);
+                yield return Photo(u, "tracks-" + name + "-1", new Vector3(hub.x + 4.2f, 1.5f, hub.z + 1.8f), new Vector3(hub.x, 0.4f, hub.z), null, 2.4f);
+                yield return Photo(u, "tracks-" + name + "-2", new Vector3(hub.x + 1.7f, 0.75f, hub.z + 1.1f), new Vector3(hub.x, 0.1f, hub.z), null, 0);
+                Out.AppendLine($"{name}: {Pieces() - made} pieces, {Resting()}"); if (Mod) Expect(TrackCut(u, 1) && !TrackCut(u, 0) && Pieces() == made + 1, $"the right track of the {name} loses one piece, the left one stays whole");
             }
         }
 

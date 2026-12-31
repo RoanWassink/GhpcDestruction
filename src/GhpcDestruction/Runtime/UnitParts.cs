@@ -31,7 +31,7 @@ namespace GhpcDestruction.Runtime
     sealed class UnitParts
     {
         static readonly Dictionary<int, UnitParts> _all = new Dictionary<int, UnitParts>();
-        readonly Unit _unit; List<Component> _crew; Renderer[] _bodies; List<Compartment> _compartments; List<GearPart> _gear; List<Gun> _guns; List<WheelPart> _wheels;
+        readonly Unit _unit; TrackPart[] _tracks; List<Component> _crew; Renderer[] _bodies; List<Compartment> _compartments; List<GearPart> _gear; List<Gun> _guns; List<WheelPart> _wheels;
         UnitParts(Unit u) { _unit = u; }
 
         public static void Clear() { _all.Clear(); _next = 0; }
@@ -43,7 +43,7 @@ namespace GhpcDestruction.Runtime
         }
 
         static int _next; float _seen = -1; int _step;
-        const float Settle = 1; const int Steps = 7;
+        const float Settle = 1; const int Steps = 8;
 
         /// <summary>
         /// Looks everything up beforehand, one list of one vehicle per frame. Otherwise the first explosion pays for all vehicles around it
@@ -59,7 +59,7 @@ namespace GhpcDestruction.Runtime
                 if (!(units[_next] is Vehicle u) || !u || !u.gameObject.activeInHierarchy) { _next++; continue; }
                 var p = Of(u); if (p._seen < 0) p._seen = Time.time;
                 if (p._step >= Steps || Time.time - p._seen < Settle) { _next++; continue; }
-                switch (p._step++) { case 0: _ = p.Bodies; break; case 1: _ = p.Gear; break; case 2: _ = p.Guns; break; case 3: _ = p.Compartments; break; case 4: _ = p.Interiors; break; case 5: _ = p.Crew; break; case 6: _ = p.Wheels; break; }
+                switch (p._step++) { case 0: _ = p.Bodies; break; case 1: _ = p.Gear; break; case 2: _ = p.Guns; break; case 3: _ = p.Compartments; break; case 4: _ = p.Interiors; break; case 5: _ = p.Crew; break; case 6: _ = p.Wheels; break; case 7: _ = p.Tracks; break; }
                 return;
             }
         }
@@ -73,7 +73,7 @@ namespace GhpcDestruction.Runtime
             {
                 if (_boxFrame == Time.frameCount) return _boxes;
                 _boxFrame = Time.frameCount; var gear = Gear; if (_boxes == null || _boxes.Length != gear.Count) _boxes = new Bounds[gear.Count];
-                for (int i = 0; i < _boxes.Length; i++) _boxes[i] = gear[i].Renderer && gear[i].Renderer.enabled ? MeshDamage.BoundsOf(_unit, gear[i].Renderer) : new Bounds(new Vector3(0, -1e6f, 0), Vector3.zero);
+                for (int i = 0; i < _boxes.Length; i++) _boxes[i] = Shown(gear[i].Renderer) ? MeshDamage.BoundsOf(_unit, gear[i].Renderer) : new Bounds(new Vector3(0, -1e6f, 0), Vector3.zero);
                 return _boxes;
             }
         }
@@ -90,6 +90,12 @@ namespace GhpcDestruction.Runtime
                 return _crew;
             }
         }
+
+        /// <summary>
+        /// Whether this model is drawn now. A vehicle of another mod is often built on one of the game, whose own models stay there, hidden this way.
+        /// Damage to those would show as wheels and plates that fly off out of nowhere.
+        /// </summary>
+        public static bool Shown(Renderer r) => r && r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy;
 
         public Renderer[] Bodies => _bodies ?? (_bodies = _unit.GetComponentsInChildren<Renderer>(false).Where(IsBody).ToArray());
 
@@ -186,9 +192,59 @@ namespace GhpcDestruction.Runtime
                         if (!w.Tyre) w.Width = w.Radius * (heavy ? 1.2f : 0.65f);
                         foreach (var n in nodes) { int k = System.Array.IndexOf(n.Controllers, c); if (k >= 0 && k < n.VisualNodes.Length && n.VisualNodes[k]) w.Node = n.VisualNodes[k].transform; }
                         for (int i = 0; i < skins.Length; i++) if (System.Array.IndexOf(bones[i], w.Node) >= 0) w.Skins.Add(skins[i]);
-                        if (w.Skins.Count > 0) _wheels.Add(w);
+                        if (w.Skins.Count > 0) { w.Carries.Add(c); _wheels.Add(w); }
                     }
+                if (_wheels.Count > 0 && !_wheels.Exists(w => w.Skins.Exists(Shown))) _wheels = OwnWheels(_wheels);
                 return _wheels;
+            }
+        }
+
+        /// <summary>
+        /// The wheels of a vehicle from another mod that hides those of the vehicle below it. Each is a model by itself that turns around its middle,
+        /// at the height of the real wheels, and there can be more or fewer of them.
+        /// </summary>
+        List<WheelPart> OwnWheels(List<WheelPart> below)
+        {
+            var own = new List<WheelPart>(); var hull = _unit.transform; Vector3 At(Transform t) => hull.InverseTransformPoint(t.position);
+            foreach (var r in _unit.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                var m = MeshOf(r); if (!m || !Shown(r)) continue;
+                var t = r.transform; var b = m.bounds; var size = Vector3.Scale(b.size, t.lossyScale); var axle = t.InverseTransformDirection(hull.right); int x = Mathf.Abs(axle.x) > 0.9f ? 0 : Mathf.Abs(axle.y) > 0.9f ? 1 : Mathf.Abs(axle.z) > 0.9f ? 2 : -1; if (x < 0) continue;
+                float wide = Mathf.Abs(size[x]), high = Mathf.Abs(size[(x + 1) % 3]), length = Mathf.Abs(size[(x + 2) % 3]); if (high < 0.4f || high > 1.4f || Mathf.Abs(high - length) > high * 0.08f || wide > high) continue;
+                var off = Vector3.Scale(b.center, t.lossyScale); off[x] = 0; if (off.magnitude > high * 0.05f) continue;
+                var at = At(t); WheelPart near = null; float best = 0.9f;
+                foreach (var w in below) { var p = At(w.Node); float d = Mathf.Abs(p.z - at.z); if (w.Left == at.x < 0 && Mathf.Abs(p.x - at.x) < 0.5f && Mathf.Abs(p.y - w.Radius - at.y + high * 0.5f) < 0.12f && d < best) { best = d; near = w; } }
+                if (near == null) continue;
+                var part = new WheelPart { Controller = near.Controller, Chassis = near.Chassis, Node = t, Axle = near.Axle, Axles = near.Axles, Tyre = near.Tyre, Left = near.Left, Radius = high * 0.5f, Width = wide };
+                part.Skins.Add(r); own.Add(part);
+            }
+            // Every wheel of the suspension belongs to the nearest one that you see.
+            foreach (var w in below)
+            {
+                WheelPart near = null; float best = 0.9f; var p = At(w.Node);
+                foreach (var o in own) { float d = Mathf.Abs(At(o.Node).z - p.z); if (o.Left == w.Left && d < best) { best = d; near = o; } }
+                near?.Carries.Add(w.Controller);
+            }
+            own.Sort((a, b) => a.Left != b.Left ? a.Left ? -1 : 1 : At(b.Node).z.CompareTo(At(a.Node).z));
+            var pairs = new List<WheelPart>(); int left = own.FindIndex(w => !w.Left); if (left < 0) left = own.Count;
+            for (int i = 0; i < Mathf.Max(left, own.Count - left); i++) { if (i < left) { own[i].Axle = i; own[i].Axles = left; pairs.Add(own[i]); } if (left + i < own.Count) { own[left + i].Axle = i; own[left + i].Axles = own.Count - left; pairs.Add(own[left + i]); } }
+            if (Settings.Debug) Plugin.Log($"{_unit.FriendlyName}: {pairs.Count} wheels of its own on a suspension of {below.Count}");
+            return pairs;
+        }
+
+        /// <summary>The left and the right track.</summary>
+        public TrackPart[] Tracks
+        {
+            get
+            {
+                if (_tracks != null) return _tracks;
+                _tracks = new[] { new TrackPart { Left = true }, new TrackPart() };
+                foreach (var s in _unit.GetComponentsInChildren<SkinnedMeshRenderer>(false))
+                {
+                    if (!s.sharedMesh || !s.sharedMaterial || s.sharedMesh.blendShapeCount > 0 || !s.sharedMaterial.shader.name.Contains("Track") && s.name.IndexOf("track", System.StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    _tracks[_unit.transform.InverseTransformPoint(s.bounds.center).x < 0 ? 0 : 1].Models.Add(s);
+                }
+                return _tracks;
             }
         }
 

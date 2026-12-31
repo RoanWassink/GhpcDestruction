@@ -1,8 +1,8 @@
 # Destruction for Gunner HEAT PC
 - Public release baseline: `none (new mod)`
-- Current local version: `0.5.0` (2026-12-30)
+- Current local version: `0.5.1` (2026-12-31)
 
-## Changes since public release (`none` -> `0.5.0`)
+## Changes since public release (`none` -> `0.5.1`)
 
 ### FEATURE
 - Armor remembers every hit. A dart that is stopped still digs a crater, and the next shot in the same place can get through. A round that meets an existing hole flies straight in.
@@ -18,6 +18,8 @@
 - Camouflage nets are torn by splinters and hang in shreds after an explosion close by.
 - Rounds make holes in loose gear, also when they only pass through a rucksack or a net and never touch the armor. Dust puffs out of it and shreds in the color of the gear fly off. Larger rounds can knock it off.
 - Wheels take damage. A heavy shell that lands on or right next to a vehicle blows wheels off: they roll away, the track breaks and the vehicle sinks down on that side. Trucks and armored cars also get flat or shredded tires from splinters and bullets. They can still drive on flat tires, but not with too many wheels gone.
+- A broken track now looks broken. A few links are blown out where it was hit and lie next to the vehicle, and the two loose ends stay behind under the wheels. In the game itself the track stays whole on screen.
+- Works with tanks added by other mods, also when they have their own wheels and tracks.
 - Gun barrels can be damaged by explosions close to them, not only by a direct hit. A barrel that is out of action now looks like it: it is bent, has a hole in it, or the front half is broken off and lies on the ground. This includes the autocannons of the BMP-2 and the Bradley, which could not lose their barrel before.
 - An explosion inside a vehicle burns the paint. Interiors no longer look brand new when you see them through a hole or after the ammunition panels of an Abrams have blown off.
 - The free camera of the game (F3, also works while paused with P) is easier to use for looking at damage. Scroll to zoom, hold Shift to fly about eight times as fast, and hold Shift while scrolling to change the flying speed. The boost can be set, and the controls of the game can be switched back on in the settings file.
