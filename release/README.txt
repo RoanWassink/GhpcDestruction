@@ -1,4 +1,4 @@
-GHPC DESTRUCTION 0.5.1
+GHPC DESTRUCTION 0.5.2
 by Nero
 
 Hits leave lasting, visible damage on vehicles in Gunner HEAT PC.

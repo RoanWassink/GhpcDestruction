@@ -37,3 +37,5 @@ Needs the .NET SDK 8 or later and the game with MelonLoader installed. No files 
 dotnet build src/GhpcDestruction -c Release -p:GhpcDir="X:\...\Gunner HEAT PC\Bin"
 dotnet run --project tests/Logic.Tests -c Release
 ```
+
+`tools\Install.ps1` copies the build to the game. `tools\Run-GameTest.ps1` plays test scenarios in the real game, in a separate mod folder and with a backup of your save. Both take `-GhpcDir`.

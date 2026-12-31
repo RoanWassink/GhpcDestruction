@@ -1,8 +1,8 @@
 # Destruction for Gunner HEAT PC
 - Public release baseline: `none (new mod)`
-- Current local version: `0.5.1` (2026-12-31)
+- Current local version: `0.5.2` (2026-12-31)
 
-## Changes since public release (`none` -> `0.5.1`)
+## Changes since public release (`none` -> `0.5.2`)
 
 ### FEATURE
 - Armor remembers every hit. A dart that is stopped still digs a crater, and the next shot in the same place can get through. A round that meets an existing hole flies straight in.

@@ -605,7 +605,7 @@ namespace GhpcDestruction.Runtime
                 int before = 0, now = _counts[own]; foreach (var d in _subs) before += d.indexCount;
                 for (int i = 0; i < own; i++) now += _counts[i];
                 Plugin.Log($"  shown: {Name} {before / 3} > {now / 3} triangles, {_v.Count} vertices, parts {string.Join("/", _counts)}, materials {string.Join(";", System.Linq.Enumerable.Select(Renderer.sharedMaterials, x => x ? x.name : "none"))}, renderer {(Renderer.enabled ? "on" : "off")}{(Renderer.isPartOfStaticBatch ? " batched" : "")}");
-                if (now < before * 0.6 && !_taken) Plugin.Log("  error: lost a large part of " + Name);
+                if (now < before * 0.6 && !_taken && _bounds.size.magnitude * Renderer.transform.lossyScale.magnitude > 1) Plugin.Log("  error: lost a large part of " + Name);
                 if ((Renderer.bounds.center - Renderer.transform.position).magnitude > 30 || Renderer.bounds.size.magnitude > 60) Plugin.Log("  error: wrong size for " + Name + " " + Renderer.bounds);
             }
         }

@@ -40,7 +40,7 @@ namespace GhpcDestruction.GameTest
             // Nobody shoots or drives but the test itself.
             new HarmonyLib.Harmony("GhpcDestruction.GameTest.ai").Patch(AccessTools.Method(typeof(GHPC.AI.UnitAI), "UpdateAI"), prefix: new HarmonyMethod(typeof(Scenarios), nameof(Skip)));
             Out.AppendLine("mod=" + Mod + " spall pen=" + LiveRound.SpallAmmoType.RhaPenetration + " v=" + LiveRound.SpallAmmoType.MuzzleVelocity);
-            var tests = new Dictionary<string, Func<IEnumerator>> { { "freecam", FreeCam }, { "wheels5", WheelRounds }, { "corner", Corner }, { "own", Own }, { "tracks", () => Tracks(false) }, { "tracks2", () => Tracks(true) }, { "wheels", () => WheelShells(("T72M1", 1f), ("M1IP", 1f), ("M113", 1f), ("T55A", 1f)) }, { "wheels3", () => WheelShells(("BTR60PB", 1.3f), ("BTR60PB", 4f), ("BTR60PB", 9f), ("UAZ469", 4f)) }, { "wheels4", () => WheelShells(("URAL375D", 1.3f), ("URAL375D", 4f), ("BRDM2", 4f), ("BMP2", 2.5f)) }, { "wheelform", WheelForm }, { "wheels0", () => WheelProbe(0) }, { "wheels1", () => WheelProbe(1) }, { "wheels2", () => WheelProbe(2) }, { "dart", Dart }, { "artillery", Artillery }, { "missile", Missile }, { "ram", Ram }, { "holes", Holes }, { "stopped", Stopped }, { "gear", Gear }, { "bustle", Bustle }, { "pass", Pass }, { "loose", () => Loose(false) }, { "near", () => Near(_near[0], "right") }, { "near2", () => Near(_near[1], "right") }, { "near3", () => Near(_near[2], "right") }, { "near72", () => Near(new[] { "T72M1" }) }, { "loose2", () => Loose(true) }, { "barrel", () => Barrel(false) }, { "barrel2", () => Barrel(true) }, { "look", Look }, { "effects", Effects }, { "clouds", Clouds }, { "through", () => Through(false) }, { "through2", () => Through(true) }, { "battle", () => Battle.Run(origin, player) }, { "first", () => Battle.Run(origin, player, true) }, { "shells", () => Battle.Shells(origin, player) } };
+            var tests = new Dictionary<string, Func<IEnumerator>> { { "freecam", FreeCam }, { "wheels5", WheelRounds }, { "corner", Corner }, { "redraw", Redraw }, { "own", Own }, { "tracks", () => Tracks(false) }, { "tracks2", () => Tracks(true) }, { "wheels", () => WheelShells(("T72M1", 1f), ("M1IP", 1f), ("M113", 1f), ("T55A", 1f)) }, { "wheels3", () => WheelShells(("BTR60PB", 1.3f), ("BTR60PB", 4f), ("BTR60PB", 9f), ("UAZ469", 4f)) }, { "wheels4", () => WheelShells(("URAL375D", 1.3f), ("URAL375D", 4f), ("BRDM2", 4f), ("BMP2", 2.5f)) }, { "wheelform", WheelForm }, { "wheels0", () => WheelProbe(0) }, { "wheels1", () => WheelProbe(1) }, { "wheels2", () => WheelProbe(2) }, { "dart", Dart }, { "artillery", Artillery }, { "missile", Missile }, { "ram", Ram }, { "holes", Holes }, { "stopped", Stopped }, { "gear", Gear }, { "bustle", Bustle }, { "pass", Pass }, { "loose", () => Loose(false) }, { "near", () => Near(_near[0], "right") }, { "near2", () => Near(_near[1], "right") }, { "near3", () => Near(_near[2], "right") }, { "near72", () => Near(new[] { "T72M1" }) }, { "loose2", () => Loose(true) }, { "barrel", () => Barrel(false) }, { "barrel2", () => Barrel(true) }, { "look", Look }, { "effects", Effects }, { "clouds", Clouds }, { "through", () => Through(false) }, { "through2", () => Through(true) }, { "battle", () => Battle.Run(origin, player) }, { "first", () => Battle.Run(origin, player, true) }, { "shells", () => Battle.Shells(origin, player) } };
             foreach (var t in tests) if (which == "all" || which.Split(',').Contains(t.Key)) yield return t.Value();
             Report();
         }
@@ -439,6 +439,51 @@ namespace GhpcDestruction.GameTest
             r.Info = info; r.transform.position = at + Vector3.up * 0.1f; r.transform.rotation = Quaternion.LookRotation(Vector3.down); r.MaxSpeed = r.CurrentSpeed = 330; r.UseGravity = false; r.IsSpall = false; r.NpcRound = true; r.Init();
             r.transform.position = at + Vector3.up * 0.1f; AccessTools.Method(typeof(LiveRound), "Detonate").Invoke(r, AccessTools.Method(typeof(LiveRound), "Detonate").GetParameters().Select(p => p.HasDefaultValue ? p.DefaultValue : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray());
         }
+
+        /// <summary>
+        /// A model that changes has to stay on screen. A camera that draws by itself does so after Unity has bent the models; one that a script
+        /// tells to draw, such as the thermal sight of the game, comes before that. Unity's own complaint is counted for all of them.
+        /// </summary>
+        static IEnumerator Redraw()
+        {
+            int complaints = 0; string name = null; void Hear(string text, string trace, LogType kind) { if (text.Contains("Rendering stopped")) { complaints++; name = text; } }
+            Application.logMessageReceived += Hear; var sight = GHPC.Thermals.FLIRCamera.Instance;
+            new HarmonyLib.Harmony("GhpcDestruction.GameTest.sight").Patch(AccessTools.Method(typeof(GHPC.Thermals.FLIRCamera), "LateUpdate"), prefix: new HarmonyMethod(typeof(Scenarios), nameof(Aim)));
+            foreach (var (kind, way) in new[] { ("M1", "itself"), ("M1", "script"), ("M1", "thermal"), ("M1IP", "thermal") })
+            {
+                var u = Spawn(kind); yield return Settle(u); yield return Photo(u, $"redraw-{kind}-{way}-0", new Vector3(5.5f, 3.2f, 5.5f), new Vector3(0, 1.8f, 0), null, 0);
+                var cam = new GameObject("redraw camera").AddComponent<Camera>(); cam.CopyFrom(_cam); cam.targetTexture = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); cam.enabled = way == "itself";
+                _aim = cam.transform; if (way == "thermal") sight.enabled = true; yield return null;
+                complaints = 0; int frames = 0, bad = 0, shots = 0; var changed = AccessTools.Field(_mesh, "Uploads"); int before = Mod ? (int)changed.GetValue(null) : 0; var look = cam.transform.rotation;
+                void Save(string file)
+                {
+                    var from = way == "thermal" ? (RenderTexture)AccessTools.Field(typeof(GHPC.Thermals.FLIRCamera), "_thermalCameraColor").GetValue(sight) : cam.targetTexture; var flat = RenderTexture.GetTemporary(1280, 720, 0, RenderTextureFormat.ARGB32); Graphics.Blit(from, flat);
+                    var old = RenderTexture.active; RenderTexture.active = flat; var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply(); RenderTexture.active = old; RenderTexture.ReleaseTemporary(flat);
+                    File.WriteAllBytes(Path.Combine(GameTestMod.OutDir, file), tex.EncodeToPNG()); UnityEngine.Object.Destroy(tex);
+                }
+                foreach (var (ammo, x, z) in new[] { ("3BM15 APFSDS-T", 1.1f, 0.9f), ("9M112 Kobra", -1.1f, 0.9f), ("155mm HE shell", 1.2f, -0.5f), ("155mm HE shell", -1.2f, -0.5f) })
+                {
+                    var at = u.transform.TransformPoint(new Vector3(x, 1.9f, z));
+                    if (ammo.StartsWith("155")) Fire(ammo, at + Vector3.up * 70, at, 330); else Fire(ammo, at + u.transform.forward * 45 + u.transform.right * 6 * Mathf.Sign(x), at);
+                    for (float until = Time.time + 1.2f; Time.time < until; frames++)
+                    {
+                        // Now and then it looks the other way, so models also change while nobody sees them.
+                        if (way == "script") cam.transform.rotation = frames / 7 % 3 == 2 ? look * Quaternion.Euler(0, 180, 0) : look;
+                        int had = complaints; if (way == "script") cam.Render(); else yield return new WaitForEndOfFrame();
+                        if (complaints > had) { bad++; if (shots < 3) Save($"redraw-{kind}-{way}-bad{++shots}.png"); }
+                        yield return null;
+                    }
+                }
+                if (way == "thermal") { yield return new WaitForEndOfFrame(); Save($"redraw-{kind}-{way}-sight.png"); sight.enabled = false; }
+                cam.enabled = false; yield return Photo(u, $"redraw-{kind}-{way}-1", new Vector3(5.5f, 3.2f, 5.5f), new Vector3(0, 1.8f, 0), null, 0);
+                Out.AppendLine($"{kind}, drawn by {way}: {frames} frames, {(Mod ? (int)changed.GetValue(null) - before : 0)} changes, complaints in {bad} frames, {complaints} in all {name}"); name = null;
+                Expect(complaints == 0, $"the {kind} stays on screen while it is being damaged, drawn by {way}");
+            }
+            Application.logMessageReceived -= Hear;
+        }
+
+        static Transform _aim;
+        static void Aim(Camera ____thermalCamera) { if (_aim) ____thermalCamera.transform.SetPositionAndRotation(_aim.position, _aim.rotation); }
 
         /// <summary>Rounds that cross gear on their way to the armour, and guns in a head-on crash.</summary>
         static IEnumerator Pass()

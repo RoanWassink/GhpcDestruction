@@ -3,7 +3,7 @@ using GhpcDestruction.Runtime;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(GhpcDestruction.Plugin), "GHPC Destruction", "0.5.1", "Nero")]
+[assembly: MelonInfo(typeof(GhpcDestruction.Plugin), "GHPC Destruction", "0.5.2", "Nero")]
 [assembly: MelonGame("Radian Simulations LLC", "GHPC")]
 // Plugin patches group by group, so one broken group does not take the rest down.
 [assembly: HarmonyDontPatchAll]
@@ -50,7 +50,9 @@ namespace GhpcDestruction
             catch (Exception e) { LoggerInstance.Error("Could not enable " + what + ", probably because of a game update. The rest of the mod still works. " + e.Message); }
         }
 
-        public override void OnUpdate() { long t = Timing.Start(); try { MeshDamage.Tick(); } catch (Exception e) { Report("mesh damage", e); } finally { Timing.Stop(Work.Mesh, t); } t = Timing.Start(); try { if (Time.timeScale > 0) { BlastDamage.Tick(); GearDamage.Tick(); WheelDamage.Tick(); TrackDamage.Tick(); UnitParts.Prepare(); Puffs.Prepare(); } } catch (Exception e) { Report("fragments", e); } finally { Timing.Stop(Work.Blast, t); } }
+        static readonly Action _models = () => { long t = Timing.Start(); try { MeshDamage.Tick(); } catch (Exception e) { Report("mesh damage", e); } finally { Timing.Stop(Work.Mesh, t); } };
+
+        public override void OnUpdate() { LateStep.Keep(_models); long t = Timing.Start(); try { if (Time.timeScale > 0) { BlastDamage.Tick(); GearDamage.Tick(); WheelDamage.Tick(); TrackDamage.Tick(); UnitParts.Prepare(); Puffs.Prepare(); } } catch (Exception e) { Report("fragments", e); } finally { Timing.Stop(Work.Blast, t); } }
 
         public override void OnSceneWasLoaded(int buildIndex, string sceneName) { ArmorState.Clear(); BlastDamage.Clear(); MeshDamage.Clear(); UnitParts.Clear(); CollisionPatches.Clear(); GearDamage.Clear(); WheelDamage.Clear(); TrackDamage.Clear(); RoundPath.Clear(); try { MeshDamage.Prepare(); } catch (Exception e) { Report("materials", e); } }
 
